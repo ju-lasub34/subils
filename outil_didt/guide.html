@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Guide de fonctionnement - Outil DI/DT</title>
+  <link rel="stylesheet" href="./styles/guide.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">Guide opérationnel DI/DT</div>
+    <a href="./index.html" class="button">Retour à l'application</a>
+  </header>
+
+  <main class="container">
+    <section class="hero">
+      <h1>Fonctionnement global</h1>
+      <p>Ce guide présente le parcours principal de l'outil DI/DT : analyse du mail, suivi des alertes, relance et archivage.</p>
+    </section>
+
+    <section class="capture-gallery">
+      <article class="capture-card">
+        <div class="capture-thumb capture-thumb-mail"></div>
+        <div class="capture-copy">
+          <strong>1. Zone d’import</strong>
+          <p>Copie/colle un mail Outlook pour extraire automatiquement les éléments du dossier.</p>
+        </div>
+      </article>
+      <article class="capture-card">
+        <div class="capture-thumb capture-thumb-alerts"></div>
+        <div class="capture-copy">
+          <strong>2. Tableau d’alertes</strong>
+          <p>Liste les pré-alertes et alertes pour piloter les relances au bon moment.</p>
+        </div>
+      </article>
+      <article class="capture-card">
+        <div class="capture-thumb capture-thumb-archive"></div>
+        <div class="capture-copy">
+          <strong>3. Archivage</strong>
+          <p>Classe les dossiers terminés dans les archives par année pour garder l’historique clair.</p>
+        </div>
+      </article>
+    </section>
+
+    <section class="steps-overview">
+      <article class="step-card active" data-step="0">
+        <div class="step-number">1</div>
+        <h2>Importer et analyser</h2>
+        <p>Collez le contenu d'un mail Outlook ou glissez-le dans l'espace prévu pour extraire automatiquement les données DI/DT.</p>
+      </article>
+      <article class="step-card" data-step="1">
+        <div class="step-number">2</div>
+        <h2>Vérifier les alertes</h2>
+        <p>Identifiez rapidement les alertes et pré-alertes dans le tableau de bord pour piloter les relances.</p>
+      </article>
+      <article class="step-card" data-step="2">
+        <div class="step-number">3</div>
+        <h2>Relancer et tracer</h2>
+        <p>Envoyez vos relances depuis l'interface tout en conservant l'historique des actions et des modèles d'email.</p>
+      </article>
+      <article class="step-card" data-step="3">
+        <div class="step-number">4</div>
+        <h2>Archiver les DI/DT</h2>
+        <p>Cochez l'état « Archivée » lorsque le dossier est terminé pour le ranger automatiquement dans les archives annuelles.</p>
+      </article>
+    </section>
+
+    <section class="guide-panel">
+      <div class="guide-animation" id="guideAnimation">
+        <div class="guide-screen">
+          <div class="guide-header"></div>
+          <div class="guide-body">
+            <div class="guide-line guide-line-short"></div>
+            <div class="guide-line guide-line-long"></div>
+            <div class="guide-line guide-line-long"></div>
+            <div class="guide-line guide-line-medium"></div>
+          </div>
+          <div class="guide-note">Étape 1 en cours</div>
+        </div>
+      </div>
+      <div class="guide-description" id="guideDescription">
+        <h2>Importer et analyser</h2>
+        <p>Grâce à l'import de mail, l'outil détecte le numéro DI/DT, le demandeur, le descriptif, l'équipement, la date souhaitée et le lien Processmar.</p>
+      </div>
+    </section>
+
+    <section class="controls">
+      <button id="prevStep" class="secondary">Étape précédente</button>
+      <button id="nextStep">Étape suivante</button>
+    </section>
+  </main>
+
+  <script src="./scripts/guide.js"></script>
+</body>
+</html>

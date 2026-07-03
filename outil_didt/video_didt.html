@@ -1,0 +1,865 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Vidéo dynamique - Suivi DI/DT</title>
+  <style>
+    :root {
+      --bg: #050b14;
+      --text: #f8fbff;
+      --muted: #a9b7ca;
+      --cyan: #22d3ee;
+      --teal: #14b8a6;
+      --blue: #2563eb;
+      --green: #34d399;
+      --yellow: #facc15;
+      --orange: #fb923c;
+      --red: #fb7185;
+      --panel: rgba(255, 255, 255, 0.1);
+      --border: rgba(255, 255, 255, 0.18);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      overflow: hidden;
+      color: var(--text);
+      font-family: Arial, Helvetica, sans-serif;
+      background:
+        radial-gradient(circle at 20% 20%, rgba(34, 211, 238, 0.24), transparent 28%),
+        radial-gradient(circle at 80% 10%, rgba(37, 99, 235, 0.28), transparent 30%),
+        radial-gradient(circle at 78% 82%, rgba(20, 184, 166, 0.2), transparent 24%),
+        linear-gradient(135deg, #050b14, #081426 48%, #06242a);
+    }
+
+    .film {
+      position: relative;
+      width: 100vw;
+      height: 100vh;
+      isolation: isolate;
+    }
+
+    .grain {
+      position: fixed;
+      inset: 0;
+      opacity: 0.12;
+      pointer-events: none;
+      background-image:
+        linear-gradient(rgba(255,255,255,.08) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255,255,255,.08) 1px, transparent 1px);
+      background-size: 42px 42px;
+      mask-image: radial-gradient(circle, #000 50%, transparent 100%);
+      z-index: 2;
+    }
+
+    .scene {
+      position: absolute;
+      inset: 0;
+      display: grid;
+      grid-template-columns: 0.92fr 1.08fr;
+      gap: 34px;
+      align-items: center;
+      padding: 58px;
+      opacity: 0;
+      transform: scale(1.035);
+      pointer-events: none;
+      transition: opacity 700ms ease, transform 900ms ease;
+    }
+
+    .scene.active {
+      opacity: 1;
+      transform: scale(1);
+      pointer-events: auto;
+      z-index: 3;
+    }
+
+    .scene.full {
+      grid-template-columns: 1fr;
+      text-align: center;
+      justify-items: center;
+    }
+
+    .eyebrow {
+      margin: 0 0 14px;
+      color: var(--cyan);
+      font-size: 14px;
+      font-weight: 900;
+      letter-spacing: 0.11em;
+      text-transform: uppercase;
+    }
+
+    h1, h2, p { margin: 0; }
+
+    h1 {
+      max-width: 1040px;
+      font-size: clamp(58px, 7.4vw, 112px);
+      line-height: 0.93;
+      letter-spacing: 0;
+      text-shadow: 0 18px 60px rgba(0, 0, 0, 0.35);
+    }
+
+    h2 {
+      max-width: 900px;
+      font-size: clamp(42px, 5vw, 76px);
+      line-height: 1;
+      letter-spacing: 0;
+      text-shadow: 0 18px 60px rgba(0, 0, 0, 0.35);
+    }
+
+    .lead {
+      max-width: 780px;
+      margin-top: 22px;
+      color: #dbeafe;
+      font-size: clamp(22px, 2.1vw, 33px);
+      line-height: 1.28;
+    }
+
+    .scene.active .copy > * {
+      animation: textIn 780ms ease both;
+    }
+
+    .scene.active .copy > *:nth-child(2) { animation-delay: 130ms; }
+    .scene.active .copy > *:nth-child(3) { animation-delay: 260ms; }
+    .scene.active .copy > *:nth-child(4) { animation-delay: 390ms; }
+
+    .accent {
+      color: var(--cyan);
+    }
+
+    .software-frame {
+      position: relative;
+      min-height: 550px;
+      overflow: hidden;
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      border-radius: 24px;
+      background: #101827;
+      box-shadow:
+        0 34px 100px rgba(0, 0, 0, 0.42),
+        0 0 0 10px rgba(255, 255, 255, 0.04);
+      transform: perspective(1200px) rotateY(-8deg) rotateX(3deg);
+    }
+
+    .scene:nth-child(even) .software-frame {
+      transform: perspective(1200px) rotateY(8deg) rotateX(3deg);
+    }
+
+    .software-top {
+      height: 38px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 0 14px;
+      background: #0b1220;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+    }
+
+    .dot {
+      width: 11px;
+      height: 11px;
+      border-radius: 50%;
+      background: #64748b;
+    }
+
+    .dot:nth-child(1) { background: #fb7185; }
+    .dot:nth-child(2) { background: #facc15; }
+    .dot:nth-child(3) { background: #34d399; }
+
+    .software-frame iframe {
+      width: 1280px;
+      height: 820px;
+      border: 0;
+      transform: scale(0.62);
+      transform-origin: top left;
+      filter: saturate(1.05) contrast(1.02);
+      pointer-events: none;
+      background: white;
+    }
+
+    .zoom-table iframe {
+      transform: translate(-6px, -250px) scale(0.8);
+    }
+
+    .zoom-report iframe {
+      transform: translate(-104px, -110px) scale(0.76);
+    }
+
+    .spotlight {
+      position: absolute;
+      border: 3px solid var(--red);
+      border-radius: 22px;
+      box-shadow: 0 0 0 9999px rgba(0, 0, 0, 0.28), 0 0 32px rgba(251, 113, 133, 0.9);
+      opacity: 0;
+      animation: spotlight 2.8s ease infinite;
+      z-index: 4;
+    }
+
+    .spot-1 { left: 86%; top: 30%; width: 13%; height: 9%; }
+    .spot-2 { left: 28%; top: 28%; width: 46%; height: 14%; border-color: var(--cyan); box-shadow: 0 0 0 9999px rgba(0,0,0,.25), 0 0 32px rgba(34,211,238,.9); }
+    .spot-3 { left: 2.5%; top: 39%; width: 95%; height: 7%; border-radius: 12px; border-color: var(--yellow); box-shadow: 0 0 0 9999px rgba(0,0,0,.25), 0 0 32px rgba(250,204,21,.9); }
+
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 16px;
+      width: min(1020px, 82vw);
+      margin-top: 34px;
+    }
+
+    .stat {
+      min-height: 144px;
+      padding: 24px;
+      border: 1px solid var(--border);
+      border-radius: 22px;
+      background: linear-gradient(180deg, rgba(255,255,255,.15), rgba(255,255,255,.07));
+      box-shadow: 0 20px 70px rgba(0,0,0,.28);
+      opacity: 0;
+      transform: translateY(24px);
+    }
+
+    .scene.active .stat {
+      animation: cardIn 620ms ease forwards;
+    }
+
+    .scene.active .stat:nth-child(2) { animation-delay: 130ms; }
+    .scene.active .stat:nth-child(3) { animation-delay: 260ms; }
+
+    .stat span {
+      display: block;
+      color: var(--muted);
+      font-size: 13px;
+      font-weight: 900;
+      text-transform: uppercase;
+    }
+
+    .stat strong {
+      display: block;
+      margin-top: 12px;
+      font-size: 54px;
+      line-height: 1;
+    }
+
+    .timeline {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 14px;
+      width: min(1160px, 88vw);
+      margin-top: 34px;
+    }
+
+    .step {
+      position: relative;
+      min-height: 170px;
+      padding: 22px;
+      border: 1px solid var(--border);
+      border-radius: 22px;
+      background: rgba(255, 255, 255, 0.1);
+      opacity: 0;
+      transform: translateY(26px);
+    }
+
+    .scene.active .step {
+      animation: cardIn 620ms ease forwards;
+    }
+
+    .scene.active .step:nth-child(2) { animation-delay: 120ms; }
+    .scene.active .step:nth-child(3) { animation-delay: 240ms; }
+    .scene.active .step:nth-child(4) { animation-delay: 360ms; }
+    .scene.active .step:nth-child(5) { animation-delay: 480ms; }
+
+    .step b {
+      display: inline-grid;
+      place-items: center;
+      width: 38px;
+      height: 38px;
+      margin-bottom: 16px;
+      border-radius: 50%;
+      color: #07111f;
+      background: var(--cyan);
+    }
+
+    .step h3 {
+      margin: 0 0 10px;
+      font-size: 21px;
+    }
+
+    .step p {
+      color: #dbeafe;
+      font-size: 15px;
+      line-height: 1.38;
+    }
+
+    .bars {
+      width: min(760px, 80vw);
+      display: grid;
+      gap: 18px;
+    }
+
+    .bar {
+      display: grid;
+      grid-template-columns: 180px 1fr 62px;
+      gap: 14px;
+      align-items: center;
+      color: #dbeafe;
+      font-weight: 800;
+    }
+
+    .track {
+      height: 16px;
+      overflow: hidden;
+      border-radius: 999px;
+      background: rgba(255,255,255,.12);
+    }
+
+    .track i {
+      display: block;
+      height: 100%;
+      width: var(--w);
+      border-radius: inherit;
+      background: linear-gradient(90deg, var(--cyan), var(--green));
+      transform-origin: left;
+      transform: scaleX(0);
+    }
+
+    .scene.active .track i {
+      animation: grow 900ms ease forwards;
+      animation-delay: 360ms;
+    }
+
+    .track.red i { background: linear-gradient(90deg, var(--red), var(--orange)); }
+    .track.yellow i { background: linear-gradient(90deg, var(--yellow), var(--orange)); }
+
+    .mini-report {
+      display: grid;
+      grid-template-columns: 260px 1fr;
+      gap: 28px;
+      align-items: center;
+      width: min(900px, 84vw);
+      padding: 30px;
+      border: 1px solid var(--border);
+      border-radius: 28px;
+      background: rgba(255, 255, 255, 0.1);
+      box-shadow: 0 34px 100px rgba(0,0,0,.3);
+    }
+
+    .pie {
+      width: 240px;
+      aspect-ratio: 1;
+      display: grid;
+      place-items: center;
+      border-radius: 50%;
+      background: conic-gradient(var(--teal) 0 44%, var(--blue) 44% 68%, var(--orange) 68% 82%, var(--red) 82% 100%);
+      box-shadow: inset 0 0 0 50px #081426, 0 0 60px rgba(34,211,238,.18);
+    }
+
+    .scene.active .pie {
+      animation: pieIn 900ms ease both;
+    }
+
+    .pie strong {
+      font-size: 42px;
+    }
+
+    .legend {
+      display: grid;
+      gap: 14px;
+    }
+
+    .legend div {
+      display: grid;
+      grid-template-columns: 14px 1fr auto;
+      gap: 12px;
+      align-items: center;
+      color: #dbeafe;
+      font-weight: 800;
+    }
+
+    .legend i {
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: var(--cyan);
+    }
+
+    .controls {
+      position: fixed;
+      left: 50%;
+      bottom: 22px;
+      transform: translateX(-50%);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px;
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      background: rgba(5, 11, 20, 0.76);
+      backdrop-filter: blur(16px);
+      z-index: 10;
+      box-shadow: 0 18px 55px rgba(0,0,0,.34);
+    }
+
+    button {
+      border: 1px solid rgba(255,255,255,.18);
+      border-radius: 12px;
+      padding: 11px 14px;
+      color: var(--text);
+      background: rgba(255,255,255,.12);
+      font: inherit;
+      font-weight: 900;
+      cursor: pointer;
+    }
+
+    button.primary {
+      border-color: transparent;
+      background: linear-gradient(135deg, var(--teal), var(--blue));
+    }
+
+    .timebar {
+      width: min(520px, 42vw);
+      height: 9px;
+      overflow: hidden;
+      border-radius: 999px;
+      background: rgba(255,255,255,.12);
+    }
+
+    .timebar i {
+      display: block;
+      width: var(--progress, 0%);
+      height: 100%;
+      border-radius: inherit;
+      background: linear-gradient(90deg, var(--cyan), var(--green));
+      transition: width 260ms linear;
+    }
+
+    .tag {
+      position: fixed;
+      top: 22px;
+      left: 28px;
+      z-index: 10;
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      padding: 11px 14px;
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      color: #dbeafe;
+      background: rgba(5, 11, 20, 0.55);
+      backdrop-filter: blur(14px);
+      font-size: 13px;
+      font-weight: 900;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+    }
+
+    .tag::before {
+      content: "";
+      width: 11px;
+      height: 11px;
+      border-radius: 50%;
+      background: var(--cyan);
+      box-shadow: 0 0 22px var(--cyan);
+    }
+
+    @keyframes textIn {
+      from { opacity: 0; transform: translateY(24px); filter: blur(6px); }
+      to { opacity: 1; transform: translateY(0); filter: blur(0); }
+    }
+
+    @keyframes cardIn {
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    @keyframes grow {
+      to { transform: scaleX(1); }
+    }
+
+    @keyframes pieIn {
+      from { opacity: 0; transform: rotate(-90deg) scale(.86); }
+      to { opacity: 1; transform: rotate(0) scale(1); }
+    }
+
+    @keyframes spotlight {
+      0%, 100% { opacity: 0.35; transform: scale(1); }
+      50% { opacity: 1; transform: scale(1.025); }
+    }
+
+    @media (max-width: 1100px) {
+      body { overflow: auto; }
+      .film { min-height: 100vh; height: auto; }
+      .scene {
+        position: relative;
+        min-height: 100vh;
+        display: none;
+        grid-template-columns: 1fr;
+        padding: 84px 22px 120px;
+      }
+      .scene.active { display: grid; }
+      .software-frame { min-height: 420px; transform: none !important; }
+      .timeline, .stats { grid-template-columns: 1fr; }
+      .mini-report { grid-template-columns: 1fr; justify-items: center; }
+      .bar { grid-template-columns: 1fr; }
+      .timebar { width: 34vw; }
+    }
+  </style>
+</head>
+<body>
+  <div class="tag">Suivi DI/DT</div>
+  <main class="film">
+    <div class="grain"></div>
+
+    <section class="scene full active" data-duration="8500">
+      <div class="copy">
+        <p class="eyebrow">Présentation groupe</p>
+        <h1>Ce que deviennent vos demandes <span class="accent">DI/DT</span></h1>
+        <p class="lead">Une vidéo courte pour montrer comment les demandes sont suivies, relancées et restituées.</p>
+      </div>
+      <div class="stats">
+        <div class="stat"><span>Demandes centralisées</span><strong>1</strong></div>
+        <div class="stat"><span>Vision partagée</span><strong>100%</strong></div>
+        <div class="stat"><span>Objectif</span><strong>Clair</strong></div>
+      </div>
+    </section>
+
+    <section class="scene" data-duration="9500">
+      <div class="copy">
+        <p class="eyebrow">Pourquoi cet outil existe</p>
+        <h2>Une DI/DT ne s'arrête pas à l'envoi du mail</h2>
+        <p class="lead">Elle doit être qualifiée, affectée, suivie, parfois contractualisée, puis relancée si nécessaire.</p>
+      </div>
+      <div class="timeline">
+        <article class="step"><b>1</b><h3>Réception</h3><p>La demande est intégrée dans le portefeuille.</p></article>
+        <article class="step"><b>2</b><h3>Qualification</h3><p>Le besoin est relu et cadré.</p></article>
+        <article class="step"><b>3</b><h3>Affectation</h3><p>Un acteur et/ou une société sont identifiés.</p></article>
+        <article class="step"><b>4</b><h3>Action</h3><p>Les prochaines étapes sont suivies.</p></article>
+        <article class="step"><b>5</b><h3>Restitution</h3><p>La situation est consolidée en reporting.</p></article>
+      </div>
+    </section>
+
+    <section class="scene full" data-duration="10500">
+      <div class="copy">
+        <p class="eyebrow">Côté demandeur</p>
+        <h2>Une demande claire accélère le traitement</h2>
+        <p class="lead">Plus les informations de départ sont précises, plus la qualification, l'affectation et la planification peuvent avancer rapidement.</p>
+      </div>
+      <div class="timeline">
+        <article class="step"><b>1</b><h3>Le besoin</h3><p>Décrire ce qui est attendu, le problème observé ou le résultat souhaité.</p></article>
+        <article class="step"><b>2</b><h3>Le lieu</h3><p>Préciser bâtiment, local, équipement ou zone concernée.</p></article>
+        <article class="step"><b>3</b><h3>La priorité</h3><p>Indiquer l'urgence réelle et l'impact si l'action n'est pas faite.</p></article>
+        <article class="step"><b>4</b><h3>La date souhaitée</h3><p>Donner une échéance cible pour aider à arbitrer.</p></article>
+        <article class="step"><b>5</b><h3>Les pièces utiles</h3><p>Ajouter photos, plans, références, échanges ou contraintes connues.</p></article>
+      </div>
+    </section>
+
+    <section class="scene full" data-duration="9500">
+      <div class="copy">
+        <p class="eyebrow">Ce qui est contrôlé</p>
+        <h2>Le suivi vérifie que chaque demande a les bons points d'appui</h2>
+        <p class="lead">L'objectif est simple : savoir qui porte le sujet, où il en est, ce qui manque et quelle est la prochaine action.</p>
+      </div>
+      <div class="stats">
+        <div class="stat"><span>Un statut</span><strong>État</strong></div>
+        <div class="stat"><span>Un acteur</span><strong>Qui</strong></div>
+        <div class="stat"><span>Une action</span><strong>Suite</strong></div>
+        <div class="stat"><span>Une échéance</span><strong>Quand</strong></div>
+        <div class="stat"><span>Une société</span><strong>Avec qui</strong></div>
+        <div class="stat"><span>Un historique</span><strong>Trace</strong></div>
+      </div>
+    </section>
+
+    <section class="scene" data-duration="9500">
+      <div class="software-frame zoom-table">
+        <div class="software-top"><span class="dot"></span><span class="dot"></span><span class="dot"></span></div>
+        <iframe src="index.html#table"></iframe>
+        <div class="spotlight spot-2"></div>
+      </div>
+      <div class="copy">
+        <p class="eyebrow">Vue directe du logiciel</p>
+        <h2>Chaque demande est retrouvable rapidement</h2>
+        <p class="lead">Recherche par numéro, libellé, demandeur, acteur, étape ou mécanisme. L'objectif : ne plus perdre le fil.</p>
+      </div>
+    </section>
+
+    <section class="scene" data-duration="9500">
+      <div class="copy">
+        <p class="eyebrow">Ce qui ressort visuellement</p>
+        <h2>Les points à traiter apparaissent tout de suite</h2>
+        <p class="lead">Priorités colorées, absence de société, absence d'acteur, blocages, retards : le tableau devient une aide au pilotage.</p>
+      </div>
+      <div class="software-frame zoom-table">
+        <div class="software-top"><span class="dot"></span><span class="dot"></span><span class="dot"></span></div>
+        <iframe src="index.html#table"></iframe>
+        <div class="spotlight spot-1"></div>
+      </div>
+    </section>
+
+    <section class="scene full" data-duration="9500">
+      <div class="copy">
+        <p class="eyebrow">Pourquoi une demande peut ralentir</p>
+        <h2>Le retard n'est pas toujours lié à l'exécution terrain</h2>
+        <p class="lead">Une DI/DT peut attendre une précision, une affectation, un devis, une commande, une disponibilité ou un arbitrage de priorité.</p>
+      </div>
+      <div class="bars">
+        <div class="bar"><span>Infos manquantes</span><div class="track yellow"><i style="--w:72%"></i></div><strong>À cadrer</strong></div>
+        <div class="bar"><span>Acteur à identifier</span><div class="track red"><i style="--w:64%"></i></div><strong>À affecter</strong></div>
+        <div class="bar"><span>Société / contrat</span><div class="track yellow"><i style="--w:82%"></i></div><strong>À lancer</strong></div>
+        <div class="bar"><span>Budget / commande</span><div class="track"><i style="--w:58%"></i></div><strong>À suivre</strong></div>
+      </div>
+    </section>
+
+    <section class="scene full" data-duration="9000">
+      <div class="copy">
+        <p class="eyebrow">Alertes et relances</p>
+        <h2>Les échéances ne restent pas invisibles</h2>
+        <p class="lead">L'outil distingue les alertes, les pré-alertes et les relances déjà réalisées.</p>
+      </div>
+      <div class="stats">
+        <div class="stat"><span>En retard</span><strong>12</strong></div>
+        <div class="stat"><span>Relances alertes</span><strong>4</strong></div>
+        <div class="stat"><span>Pré-alertes</span><strong>0</strong></div>
+      </div>
+    </section>
+
+    <section class="scene" data-duration="9500">
+      <div class="software-frame">
+        <div class="software-top"><span class="dot"></span><span class="dot"></span><span class="dot"></span></div>
+        <iframe src="index.html"></iframe>
+        <div class="spotlight spot-3"></div>
+      </div>
+      <div class="copy">
+        <p class="eyebrow">Fiche de suivi</p>
+        <h2>Une demande = un état clair</h2>
+        <p class="lead">Statut, étape, priorité, acteur, prochaine action, échéance, société et budget sont structurés autour de chaque DI/DT.</p>
+      </div>
+    </section>
+
+    <section class="scene" data-duration="9500">
+      <div class="copy">
+        <p class="eyebrow">Reporting consolidé</p>
+        <h2>Le suivi devient lisible à l'échelle du groupe</h2>
+        <p class="lead">On peut voir le volume, les retards, les demandes à lancer, les budgets, les mécanismes et les relances.</p>
+      </div>
+      <div class="mini-report">
+        <div class="pie"><strong>32</strong></div>
+        <div class="legend">
+          <div><i style="background:var(--teal)"></i><span>En cours</span><strong>18</strong></div>
+          <div><i style="background:var(--blue)"></i><span>À lancer</span><strong>9</strong></div>
+          <div><i style="background:var(--orange)"></i><span>À vérifier</span><strong>3</strong></div>
+          <div><i style="background:var(--red)"></i><span>En retard</span><strong>12</strong></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="scene full" data-duration="9000">
+      <div class="copy">
+        <p class="eyebrow">Ce que ça change</p>
+        <h2>Plus de visibilité pour les demandeurs, plus de maîtrise pour le suivi</h2>
+      </div>
+      <div class="bars">
+        <div class="bar"><span>Traçabilité</span><div class="track"><i style="--w:92%"></i></div><strong>92%</strong></div>
+        <div class="bar"><span>Anticipation</span><div class="track yellow"><i style="--w:78%"></i></div><strong>78%</strong></div>
+        <div class="bar"><span>Retards visibles</span><div class="track red"><i style="--w:100%"></i></div><strong>100%</strong></div>
+        <div class="bar"><span>Reporting</span><div class="track"><i style="--w:88%"></i></div><strong>88%</strong></div>
+      </div>
+    </section>
+
+    <section class="scene full" data-duration="9500">
+      <div class="copy">
+        <p class="eyebrow">Ce qui est partagé en réunion</p>
+        <h2>On ne présente pas seulement une liste : on présente une situation</h2>
+        <p class="lead">Le reporting permet de parler volume, retards, priorités, points bloquants, budgets et actions à venir avec une base commune.</p>
+      </div>
+      <div class="timeline">
+        <article class="step"><b>1</b><h3>Combien</h3><p>Nombre de DI/DT suivies, actives, à lancer ou en retard.</p></article>
+        <article class="step"><b>2</b><h3>Où ça bloque</h3><p>Demandes sans acteur, sans société ou avec point bloquant.</p></article>
+        <article class="step"><b>3</b><h3>Ce qui arrive</h3><p>Échéances proches, pré-alertes et actions de la semaine.</p></article>
+        <article class="step"><b>4</b><h3>Ce qui coûte</h3><p>Budgets estimés, engagés et mécanismes contractuels.</p></article>
+        <article class="step"><b>5</b><h3>Ce qui est relancé</h3><p>Historique des relances et suivi des alertes.</p></article>
+      </div>
+    </section>
+
+    <section class="scene full" data-duration="8000">
+      <div class="copy">
+        <p class="eyebrow">Message final</p>
+        <h2>L'outil DI/DT ne remplace pas les échanges terrain</h2>
+        <p class="lead">Il structure le suivi pour que chaque demande ait une trace, une priorité, une action et une visibilité.</p>
+      </div>
+    </section>
+  </main>
+
+  <div class="controls">
+    <button id="restartBtn" type="button">Recommencer</button>
+    <button id="playBtn" type="button" class="primary">Lancer la vidéo + musique</button>
+    <button id="muteBtn" type="button">Musique on/off</button>
+    <div class="timebar"><i id="timeProgress"></i></div>
+  </div>
+
+  <script>
+    const scenes = Array.from(document.querySelectorAll('.scene'));
+    const playBtn = document.getElementById('playBtn');
+    const restartBtn = document.getElementById('restartBtn');
+    const muteBtn = document.getElementById('muteBtn');
+    const timeProgress = document.getElementById('timeProgress');
+    let current = 0;
+    let playing = false;
+    let muted = false;
+    let sceneStartedAt = 0;
+    let sceneTimer = null;
+    let raf = null;
+    let audioContext = null;
+    let masterGain = null;
+    let musicTimer = null;
+
+    function showScene(index) {
+      current = Math.max(0, Math.min(scenes.length - 1, index));
+      scenes.forEach((scene, sceneIndex) => scene.classList.toggle('active', sceneIndex === current));
+      sceneStartedAt = performance.now();
+      updateProgress();
+    }
+
+    function duration() {
+      return Number(scenes[current]?.dataset.duration || 8500);
+    }
+
+    function updateProgress() {
+      const elapsed = performance.now() - sceneStartedAt;
+      const sceneProgress = Math.min(1, elapsed / duration());
+      const totalProgress = ((current + sceneProgress) / scenes.length) * 100;
+      timeProgress.style.setProperty('--progress', `${totalProgress}%`);
+      if (playing) raf = requestAnimationFrame(updateProgress);
+    }
+
+    function scheduleNext() {
+      clearTimeout(sceneTimer);
+      sceneTimer = setTimeout(() => {
+        if (current >= scenes.length - 1) {
+          stopPlayback();
+          return;
+        }
+        showScene(current + 1);
+        scheduleNext();
+      }, duration());
+    }
+
+    function startPlayback() {
+      if (playing) {
+        stopPlayback();
+        return;
+      }
+      playing = true;
+      playBtn.textContent = 'Pause';
+      startMusic();
+      sceneStartedAt = performance.now();
+      scheduleNext();
+      updateProgress();
+    }
+
+    function stopPlayback() {
+      playing = false;
+      playBtn.textContent = current >= scenes.length - 1 ? 'Relancer' : 'Lancer la vidéo + musique';
+      clearTimeout(sceneTimer);
+      cancelAnimationFrame(raf);
+      stopMusic();
+    }
+
+    function restart() {
+      stopPlayback();
+      showScene(0);
+      startPlayback();
+    }
+
+    function startMusic() {
+      if (muted) return;
+      if (!audioContext) {
+        audioContext = new (window.AudioContext || window.webkitAudioContext)();
+        masterGain = audioContext.createGain();
+        masterGain.gain.value = 0.055;
+        masterGain.connect(audioContext.destination);
+      }
+      audioContext.resume();
+      stopMusic(false);
+      let step = 0;
+      const bass = [55, 55, 73.42, 82.41, 55, 98, 82.41, 73.42];
+      const lead = [220, 246.94, 293.66, 329.63, 293.66, 246.94, 220, 196];
+      musicTimer = setInterval(() => {
+        playTone(bass[step % bass.length], 0.16, 'sawtooth', 0.55);
+        if (step % 2 === 0) playTone(lead[step % lead.length], 0.1, 'triangle', 0.35);
+        if (step % 4 === 2) playNoise(0.055);
+        step += 1;
+      }, 260);
+    }
+
+    function stopMusic(clear = true) {
+      if (musicTimer) clearInterval(musicTimer);
+      musicTimer = null;
+      if (clear && masterGain) {
+        masterGain.gain.cancelScheduledValues(audioContext.currentTime);
+        masterGain.gain.setTargetAtTime(0.0001, audioContext.currentTime, 0.04);
+        setTimeout(() => {
+          if (masterGain && !muted) masterGain.gain.value = 0.055;
+        }, 180);
+      }
+    }
+
+    function playTone(freq, length, type, volume) {
+      if (!audioContext || muted) return;
+      const now = audioContext.currentTime;
+      const osc = audioContext.createOscillator();
+      const gain = audioContext.createGain();
+      osc.type = type;
+      osc.frequency.value = freq;
+      gain.gain.setValueAtTime(0, now);
+      gain.gain.linearRampToValueAtTime(volume, now + 0.01);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + length);
+      osc.connect(gain);
+      gain.connect(masterGain);
+      osc.start(now);
+      osc.stop(now + length + 0.03);
+    }
+
+    function playNoise(length) {
+      if (!audioContext || muted) return;
+      const buffer = audioContext.createBuffer(1, audioContext.sampleRate * length, audioContext.sampleRate);
+      const data = buffer.getChannelData(0);
+      for (let i = 0; i < data.length; i += 1) data[i] = (Math.random() * 2 - 1) * (1 - i / data.length);
+      const source = audioContext.createBufferSource();
+      const gain = audioContext.createGain();
+      gain.gain.value = 0.22;
+      source.buffer = buffer;
+      source.connect(gain);
+      gain.connect(masterGain);
+      source.start();
+    }
+
+    playBtn.addEventListener('click', startPlayback);
+    restartBtn.addEventListener('click', restart);
+    muteBtn.addEventListener('click', () => {
+      muted = !muted;
+      muteBtn.textContent = muted ? 'Musique off' : 'Musique on/off';
+      if (muted) stopMusic();
+      else if (playing) startMusic();
+    });
+
+    document.addEventListener('keydown', (event) => {
+      if (event.code === 'Space') {
+        event.preventDefault();
+        startPlayback();
+      }
+      if (event.key === 'ArrowRight') {
+        stopPlayback();
+        showScene(current + 1);
+      }
+      if (event.key === 'ArrowLeft') {
+        stopPlayback();
+        showScene(current - 1);
+      }
+      if (event.key.toLowerCase() === 'f') {
+        document.documentElement.requestFullscreen?.();
+      }
+    });
+
+    showScene(0);
+  </script>
+</body>
+</html>

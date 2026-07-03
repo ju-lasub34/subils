@@ -1,0 +1,815 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Recherche historique astreinte</title>
+
+  <!--
+    Librairie SheetJS : permet de lire directement les fichiers Excel .xlsx / .xls / .csv
+    dans le navigateur, sans serveur et sans installation.
+  -->
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+
+  <style>
+    /* Variables graphiques globales */
+    :root {
+      --bg: #f4f6f8;
+      --card: #ffffff;
+      --text: #1f2933;
+      --muted: #667085;
+      --border: #d0d5dd;
+      --accent: #1d4ed8;
+      --accent-dark: #1e40af;
+      --danger: #b42318;
+      --ok: #047857;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: Arial, Helvetica, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+    }
+
+header {
+    background: #000000;
+    color: rgb(255, 255, 255);
+    padding: 16px 28px;
+}
+
+.header-container {
+    display: flex;
+    align-items: center;
+    gap: 18px;
+}
+
+.header-logo {
+    width: 155px;
+    height: auto;
+    flex-shrink: 0;
+}
+
+.header-text {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+}
+
+header h1 {
+    margin: 0 0 4px 0;
+    font-size: 24px;
+}
+
+header p {
+    margin: 0;
+    color: #cbd5e1;
+    font-size: 14px;
+}
+
+    main {
+      padding: 12px;
+      max-width: 98%;
+      margin: 0 auto;
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 18px;
+      margin-bottom: 18px;
+      box-shadow: 0 2px 8px rgba(16, 24, 40, 0.06);
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(180px, 1fr));
+      gap: 12px;
+    }
+
+    .toolbar {
+      display: grid;
+      grid-template-columns: 2fr 1fr 1fr auto auto;
+      gap: 12px;
+      align-items: end;
+    }
+
+    label {
+      display: block;
+      font-weight: 700;
+      font-size: 13px;
+      margin-bottom: 6px;
+    }
+
+    input, select, button {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      font-size: 14px;
+    }
+
+    input[type="file"] { background: #f9fafb; }
+
+    button {
+      cursor: pointer;
+      background: var(--accent);
+      color: white;
+      border: none;
+      font-weight: 700;
+    }
+
+    button:hover { background: var(--accent-dark); }
+    button.secondary { background: #475467; }
+    button.danger { background: var(--danger); }
+
+    .status {
+      font-size: 14px;
+      color: var(--muted);
+      margin-top: 10px;
+      line-height: 1.5;
+    }
+
+    .status strong { color: var(--text); }
+    .ok { color: var(--ok); font-weight: 700; }
+    .error { color: var(--danger); font-weight: 700; }
+    .muted { color: var(--muted); }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+    }
+
+    th, td {
+      border-bottom: 1px solid var(--border);
+      padding: 10px;
+      vertical-align: top;
+      text-align: left;
+      white-space: pre-wrap;
+    }
+
+    th {
+      background: #f2f4f7;
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+      position: sticky;
+      top: 0;
+      z-index: 2;
+    }
+
+    tr:hover { background: #f9fafb; }
+
+    mark {
+      background: #fde68a;
+      padding: 1px 2px;
+      border-radius: 3px;
+    }
+
+    .table-wrapper {
+      max-height: 650px;
+      overflow: auto;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+    }
+
+    .date-col { width: 110px; }
+    .astreinte-col { width: 170px; }
+    .detail-col { width: 45%; }
+    .action-col { width: 35%; }
+
+    @media (max-width: 1000px) {
+      .grid, .toolbar { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+<header>
+    <div class="header-container">
+        <img src="./assets/logo_apm.png" alt="Logo APM" class="header-logo">
+
+        <div class="header-text">
+            <h1>Recherche historique astreinte</h1>
+            <p>
+                Exploitation des colonnes B = Astreinte, D = Date,
+                K = Détail intervention, L = Actions complémentaires.
+            </p>
+        </div>
+    </div>
+</header>
+
+  <main>
+    <section class="card">
+      <h2>1. Importer les fichiers Excel</h2>
+      <p class="muted">
+        L’outil lit uniquement les colonnes :
+        <strong>B / personne d’astreinte</strong>,
+        <strong>D / date</strong>,
+        <strong>K / détail intervention(s)</strong>,
+        <strong>L / actions complémentaires a posteriori</strong>.
+      </p>
+
+      <div class="grid">
+        <div>
+          <label for="excelFiles">Fichiers Excel</label>
+          <input id="excelFiles" type="file" accept=".xlsx,.xls,.csv" multiple />
+        </div>
+
+        <div>
+          <label for="sheetMode">Feuilles à importer</label>
+          <select id="sheetMode">
+            <option value="first">Première feuille seulement</option>
+            <option value="all">Toutes les feuilles</option>
+          </select>
+        </div>
+
+        <div>
+          <label>&nbsp;</label>
+          <button class="compact-btn" onclick="importFiles()">Importer / consolider</button>
+        </div>
+
+        <div>
+          <label>&nbsp;</label>
+          <button class="danger compact-btn" onclick="clearDatabase()">Vider la base locale</button>
+        </div>
+      </div>
+
+      <div id="importStatus" class="status">Base locale : <strong>0 ligne</strong>.</div>
+    </section>
+
+    <section class="card">
+      <h2>2. Rechercher dans l'historique</h2>
+
+      <div class="toolbar">
+        <div>
+          <label for="searchInput">Recherche mots-clés</label>
+          <input id="searchInput" type="search" placeholder="Exemples : DAI, GE TOR, NSH, batterie froide..." oninput="renderResults()" />
+        </div>
+
+        <div>
+          <label for="yearFilter">Année</label>
+          <select id="yearFilter" onchange="renderResults()">
+            <option value="">Toutes</option>
+          </select>
+        </div>
+
+        <div>
+          <label for="sortOrder">Tri</label>
+          <select id="sortOrder" onchange="renderResults()">
+            <option value="desc">Date décroissante</option>
+            <option value="asc">Date croissante</option>
+          </select>
+        </div>
+
+        <div>
+          <button class="secondary" onclick="exportResultsToCsv()">Exporter résultats</button>
+        </div>
+
+        <div>
+          <button class="secondary" onclick="downloadDatabaseJson()">Sauvegarder base</button>
+        </div>
+      </div>
+
+      <div id="resultStatus" class="status">Aucun résultat affiché.</div>
+    </section>
+
+    <section class="card">
+      <div class="table-wrapper">
+        <table>
+          <thead>
+            <tr>
+              <th class="date-col">Date</th>
+              <th class="astreinte-col">Personne d’astreinte</th>
+              <th class="detail-col">Détail intervention(s) hors horaire normal</th>
+              <th class="action-col">Actions complémentaires a posteriori</th>
+            </tr>
+          </thead>
+          <tbody id="tableBody"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    /*
+      Clé de stockage locale.
+      Les données importées sont conservées dans le navigateur via localStorage.
+      Elles restent disponibles après fermeture/réouverture du fichier HTML sur le même PC et même navigateur.
+    */
+    const STORAGE_KEY = "astreinte_database_v3_astreinte_date_detail_action";
+
+    /*
+      Code demandé avant import Excel.
+      À modifier ici si tu veux changer le code.
+      Attention : dans un fichier HTML local, ce code reste visible par quelqu’un qui ouvre le code source.
+    */
+    const IMPORT_SECURITY_CODE = "M10";
+
+    /*
+      database : tableau principal contenant toutes les lignes consolidées.
+      lastResults : tableau contenant uniquement les résultats actuellement affichés après recherche/filtrage.
+    */
+    let database = loadDatabase();
+    let lastResults = [];
+
+    /*
+      normalizeText(value)
+      Objectif : rendre les recherches plus tolérantes.
+      Exemple : "Bâtiment" devient "batiment".
+      Cela permet de rechercher sans se préoccuper des majuscules/minuscules ou des accents.
+    */
+    function normalizeText(value) {
+      return String(value ?? "")
+        .toLowerCase()
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .trim();
+    }
+
+    /*
+      normalizeFileName(value)
+      Objectif : comparer les noms de fichiers de façon fiable pour éviter les doubles imports.
+      Exemple : "Astreinte 2025.xlsx" et "astreinte 2025.xlsx" seront considérés identiques.
+    */
+    function normalizeFileName(value) {
+      return normalizeText(value).replace(/\s+/g, " ");
+    }
+
+    /*
+      parseExcelDate(value)
+      Objectif : convertir les dates Excel vers un format lisible.
+      Excel stocke souvent les dates sous forme de nombre ; SheetJS permet de les reconvertir.
+      Résultat attendu : JJ/MM/AA ou valeur texte si la cellule est déjà du texte.
+    */
+    function parseExcelDate(value) {
+      if (!value) return "";
+
+      if (value instanceof Date && !isNaN(value)) {
+        return value.toLocaleDateString("fr-FR");
+      }
+
+      if (typeof value === "number") {
+        const date = XLSX.SSF.parse_date_code(value);
+        if (date) {
+          return `${String(date.d).padStart(2, "0")}/${String(date.m).padStart(2, "0")}/${String(date.y).slice(-2)}`;
+        }
+      }
+
+      return String(value).trim();
+    }
+
+    /*
+      getSortableDate(dateText)
+      Objectif : transformer une date affichée en date triable.
+      Exemple : "23/05/26" devient "2026-05-23".
+      Cela permet de trier correctement les résultats par ordre chronologique.
+    */
+    function getSortableDate(dateText) {
+      const text = String(dateText || "").trim();
+      const match = text.match(/(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{2,4})/);
+      if (!match) return "";
+
+      const day = match[1].padStart(2, "0");
+      const month = match[2].padStart(2, "0");
+      let year = match[3];
+      if (year.length === 2) year = Number(year) > 70 ? `19${year}` : `20${year}`;
+      return `${year}-${month}-${day}`;
+    }
+
+    /*
+      getYear(dateText)
+      Objectif : extraire l’année d’une date.
+      Cette année alimente le filtre "Année" dans l’interface.
+    */
+    function getYear(dateText) {
+      const sortable = getSortableDate(dateText);
+      return sortable ? sortable.slice(0, 4) : "";
+    }
+
+    /*
+      loadDatabase()
+      Objectif : récupérer la base déjà stockée dans le navigateur.
+      Si aucune base n’existe encore, la fonction renvoie un tableau vide.
+    */
+    function loadDatabase() {
+      try {
+        return JSON.parse(localStorage.getItem(STORAGE_KEY)) || [];
+      } catch {
+        return [];
+      }
+    }
+
+    /*
+      saveDatabase()
+      Objectif : sauvegarder la base consolidée dans le navigateur.
+      Cette sauvegarde locale est automatique après chaque import ou suppression.
+    */
+    function saveDatabase() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(database));
+    }
+
+    /*
+      getRowsByFileName(fileName)
+      Objectif :
+      retrouver toutes les lignes de la base provenant d’un fichier donné.
+    */
+    function getRowsByFileName(fileName) {
+      const normalizedTarget = normalizeFileName(fileName);
+
+      return database.filter(row =>
+        normalizeFileName(row.sourceFile) === normalizedTarget
+      );
+    }
+
+    /*
+      checkImportSecurityCode()
+      Objectif : demander un code avant d’autoriser l’import Excel.
+      Si le code est faux ou annulé, l’import est bloqué.
+    */
+    /*
+      checkProtectedActionAccess(actionName)
+      Objectif :
+      demander le mot de passe avant toute action sensible.
+
+      Actions protégées :
+      - import Excel
+      - suppression base
+      - export résultats
+      - sauvegarde JSON
+    */
+    function checkProtectedActionAccess(actionName) {
+      const code = prompt(`Code requis pour ${actionName} :`);
+
+      if (code === null) {
+        return false;
+      }
+
+      if (code !== IMPORT_SECURITY_CODE) {
+        alert("Code incorrect. Action refusée.");
+        return false;
+      }
+
+      return true;
+    }
+
+    /*
+      importFiles()
+      Objectif : importer un ou plusieurs fichiers Excel.
+      Règles appliquées :
+      - lecture de la première feuille ou de toutes les feuilles selon le choix utilisateur ;
+      - exploitation uniquement des colonnes B, D, K et L ;
+      - exclusion des lignes vides ou des lignes d’en-tête ;
+      - blocage des fichiers déjà importés ;
+      - sauvegarde automatique dans localStorage.
+    */
+    async function importFiles() {
+
+     if (!checkProtectedActionAccess("importer un fichier Excel")) {
+    return;
+      }
+
+      const input = document.getElementById("excelFiles");
+      const files = Array.from(input.files || []);
+      const sheetMode = document.getElementById("sheetMode").value;
+      const status = document.getElementById("importStatus");
+
+      if (files.length === 0) {
+        status.innerHTML = `<span class="error">Aucun fichier sélectionné.</span>`;
+        return;
+      }
+
+      let importedRows = 0;
+      let ignoredRows = 0;
+      let skippedFiles = [];
+
+      const filesImportedDuringThisRun = new Set();
+
+      for (const file of files) {
+        const normalizedFileName = normalizeFileName(file.name);
+
+       const existingRows = getRowsByFileName(file.name);
+
+      /*
+        Cas 1 :
+        le fichier existe déjà dans la base.
+        On propose de l’écraser.
+      */
+      if (existingRows.length > 0) {
+        const overwrite = confirm(
+          `Le fichier "${file.name}" existe déjà dans la base.\n\nVoulez-vous remplacer l’ancienne version par cette nouvelle version ?`
+        );
+
+        if (!overwrite) {
+          skippedFiles.push(file.name);
+          continue;
+        }
+
+        /*
+          Suppression de toutes les anciennes lignes provenant de ce fichier.
+        */
+        database = database.filter(row =>
+          normalizeFileName(row.sourceFile) !== normalizedFileName
+        );
+      }
+
+      /*
+        Cas 2 :
+        même fichier sélectionné 2 fois dans le même import.
+      */
+      if (filesImportedDuringThisRun.has(normalizedFileName)) {
+        skippedFiles.push(file.name);
+        continue;
+      }
+
+        const buffer = await file.arrayBuffer();
+        const workbook = XLSX.read(buffer, { type: "array", cellDates: true });
+        const sheetNames = sheetMode === "all" ? workbook.SheetNames : [workbook.SheetNames[0]];
+
+        for (const sheetName of sheetNames) {
+          const worksheet = workbook.Sheets[sheetName];
+
+          /*
+            header: 1 signifie que SheetJS renvoie un tableau de tableaux.
+            Ainsi, on peut accéder directement aux colonnes par index :
+            B = index 1, D = index 3, K = index 10, L = index 11.
+          */
+          const rows = XLSX.utils.sheet_to_json(worksheet, { header: 1, defval: "" });
+
+          for (let i = 0; i < rows.length; i++) {
+            const row = rows[i];
+
+            // Colonnes Excel utilisées : B = index 1, D = index 3, K = index 10, L = index 11.
+            const astreinte = String(row[1] ?? "").trim();
+            const date = parseExcelDate(row[3]);
+            const detail = String(row[10] ?? "").trim();
+            const action = String(row[11] ?? "").trim();
+
+            // Détection simple des lignes d’en-tête pour éviter de les intégrer dans la base.
+            const isHeader =
+              normalizeText(date).includes("date") ||
+              normalizeText(astreinte).includes("astreinte") ||
+              normalizeText(detail).includes("detail intervention") ||
+              normalizeText(detail).includes("détail intervention");
+
+            // Une ligne vide n’apporte aucune information exploitable.
+            const isEmpty = !astreinte && !date && !detail && !action;
+
+            if (isHeader || isEmpty) {
+              ignoredRows++;
+              continue;
+            }
+
+            // Ajout d’une ligne normalisée dans la base commune.
+            database.push({
+              astreinte,
+              date,
+              detail,
+              action,
+              year: getYear(date),
+              sortableDate: getSortableDate(date),
+              sourceFile: file.name,
+              sourceSheet: sheetName,
+              sourceRow: i + 1
+            });
+
+            importedRows++;
+          }
+        }
+
+        filesImportedDuringThisRun.add(normalizedFileName);
+      }
+
+      saveDatabase();
+      refreshYearFilter();
+      renderResults();
+
+      let message = `<span class="ok">Import terminé.</span> ${importedRows} ligne(s) importée(s), ${ignoredRows} ligne(s) ignorée(s). Base locale : <strong>${database.length} ligne(s)</strong>.`;
+
+        if (skippedFiles.length > 0) {
+        message += `<br><span class="error">Import annulé pour :</span> ${skippedFiles.map(escapeHtml).join(", ")}.`;
+      }
+
+      status.innerHTML = message;
+      }
+
+    /*
+      clearDatabase()
+      Objectif : supprimer toute la base locale.
+      Une confirmation utilisateur est demandée pour éviter les suppressions accidentelles.
+    */
+
+    function clearDatabase() {
+
+          if (!checkProtectedActionAccess("vider la base locale")) {
+        return;
+     }
+      
+      if (!confirm("Confirmer la suppression de toute la base locale ?")) return;
+      database = [];
+      lastResults = [];
+      saveDatabase();
+      refreshYearFilter();
+      renderResults();
+      document.getElementById("importStatus").innerHTML = `Base locale : <strong>0 ligne</strong>.`;
+    }
+
+    /*
+      refreshYearFilter()
+      Objectif : mettre à jour la liste déroulante des années disponibles.
+      Les années sont calculées à partir des dates importées.
+    */
+    function refreshYearFilter() {
+      const yearFilter = document.getElementById("yearFilter");
+      const selectedYear = yearFilter.value;
+      const years = Array.from(new Set(database.map(row => row.year).filter(Boolean))).sort().reverse();
+      yearFilter.innerHTML = `<option value="">Toutes</option>` + years.map(year => `<option value="${year}">${year}</option>`).join("");
+      yearFilter.value = years.includes(selectedYear) ? selectedYear : "";
+    }
+
+    /*
+      rowMatchesSearch(row, query)
+      Objectif : vérifier si une ligne correspond à la recherche utilisateur.
+      La recherche s’applique sur : date + personne d’astreinte + détail + action.
+      Si plusieurs mots sont saisis, tous doivent être présents.
+      Exemple : "DAI 214" remonte les lignes contenant DAI ET 214.
+    */
+    function rowMatchesSearch(row, query) {
+      if (!query) return true;
+      const keywords = normalizeText(query).split(/\s+/).filter(Boolean);
+      const searchableText = normalizeText(`${row.date} ${row.astreinte} ${row.detail} ${row.action}`);
+      return keywords.every(keyword => searchableText.includes(keyword));
+    }
+
+    /*
+      renderResults()
+      Objectif : recalculer et afficher les résultats.
+      Cette fonction est appelée :
+      - au chargement de la page ;
+      - après import ;
+      - après modification du champ de recherche ;
+      - après changement du filtre année ou du tri.
+    */
+    function renderResults() {
+      refreshYearFilter();
+
+      const query = document.getElementById("searchInput").value;
+      const year = document.getElementById("yearFilter").value;
+      const sortOrder = document.getElementById("sortOrder").value;
+
+      let results = database.filter(row => {
+        const yearOk = !year || row.year === year;
+        const searchOk = rowMatchesSearch(row, query);
+        return yearOk && searchOk;
+      });
+
+      results.sort((a, b) => {
+        const da = a.sortableDate || "";
+        const db = b.sortableDate || "";
+        return sortOrder === "asc" ? da.localeCompare(db) : db.localeCompare(da);
+      });
+
+      lastResults = results;
+      document.getElementById("resultStatus").innerHTML = `<strong>${results.length}</strong> résultat(s) sur <strong>${database.length}</strong> ligne(s) en base.`;
+
+      const body = document.getElementById("tableBody");
+      if (results.length === 0) {
+        body.innerHTML = `<tr><td colspan="4" class="muted">Aucun résultat.</td></tr>`;
+        return;
+      }
+
+      body.innerHTML = results.map(row => `
+        <tr>
+          <td>${highlight(escapeHtml(row.date), query)}</td>
+          <td>${highlight(escapeHtml(row.astreinte), query)}</td>
+          <td>${highlight(escapeHtml(row.detail), query)}</td>
+          <td>${highlight(escapeHtml(row.action), query)}</td>
+        </tr>
+      `).join("");
+    }
+
+    /*
+      escapeHtml(value)
+      Objectif : sécuriser l’affichage du contenu importé depuis Excel.
+      Cela évite qu’un texte contenant des caractères HTML soit interprété par le navigateur.
+    */
+    function escapeHtml(value) {
+      return String(value ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#039;");
+    }
+
+    /*
+      highlight(text, query)
+      Objectif : surligner les mots recherchés dans les résultats affichés.
+    */
+    function highlight(text, query) {
+      const keywords = normalizeText(query).split(/\s+/).filter(Boolean);
+      if (keywords.length === 0) return text;
+
+      let highlighted = text;
+      for (const keyword of keywords) {
+        if (keyword.length < 2) continue;
+        const regex = new RegExp(`(${escapeRegExp(keyword)})`, "gi");
+        highlighted = highlighted.replace(regex, "<mark>$1</mark>");
+      }
+      return highlighted;
+    }
+
+    /*
+      escapeRegExp(value)
+      Objectif : rendre un mot-clé compatible avec une expression régulière JavaScript.
+      Exemple : si l’utilisateur recherche "DAI (214)", les parenthèses ne cassent pas le surlignage.
+    */
+    function escapeRegExp(value) {
+      return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    }
+
+    /*
+      exportResultsToCsv()
+      Objectif : exporter uniquement les résultats actuellement affichés dans un fichier CSV.
+      Le séparateur utilisé est le point-virgule, plus adapté à Excel en configuration française.
+    */
+    function exportResultsToCsv() {
+
+     if (!checkProtectedActionAccess("exporter les résultats")) {
+     return;
+      }
+
+      if (lastResults.length === 0) {
+        alert("Aucun résultat à exporter.");
+        return;
+      }
+
+      const separator = ";";
+      const csvRows = [
+        ["Date", "Personne d’astreinte", "Détail intervention", "Actions complémentaires a posteriori"].join(separator),
+        ...lastResults.map(row => [row.date, row.astreinte, row.detail, row.action].map(csvEscape).join(separator))
+      ];
+
+      downloadFile(csvRows.join("\n"), "resultats_recherche_astreinte.csv", "text/csv;charset=utf-8");
+    }
+
+    /*
+      csvEscape(value)
+      Objectif : protéger les textes exportés en CSV.
+      Les guillemets internes sont doublés pour respecter le format CSV.
+    */
+    function csvEscape(value) {
+      const text = String(value ?? "").replace(/"/g, '""');
+      return `"${text}"`;
+    }
+
+    /*
+      downloadDatabaseJson()
+      Objectif : télécharger une sauvegarde complète de la base locale au format JSON.
+      Attention : ce bouton télécharge un fichier, il ne synchronise pas automatiquement une base réseau.
+    */
+    function downloadDatabaseJson() {
+
+      if (!checkProtectedActionAccess("sauvegarder la base")) {
+      return;
+      }
+
+      if (database.length === 0) {
+        alert("La base est vide.");
+        return;
+      }
+      downloadFile(JSON.stringify(database, null, 2), "base_astreinte.json", "application/json");
+    }
+
+    /*
+      downloadFile(content, filename, mimeType)
+      Objectif : créer dynamiquement un fichier téléchargeable depuis le navigateur.
+      Utilisé pour l’export CSV et la sauvegarde JSON.
+    */
+    function downloadFile(content, filename, mimeType) {
+      const blob = new Blob([content], { type: mimeType });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = filename;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      URL.revokeObjectURL(url);
+    }
+
+    /*
+      Initialisation au démarrage de la page :
+      - recharge la base locale existante ;
+      - alimente le filtre année ;
+      - affiche les lignes déjà présentes.
+    */
+    refreshYearFilter();
+    renderResults();
+    document.getElementById("importStatus").innerHTML = `Base locale : <strong>${database.length} ligne(s)</strong>.`;
+  </script>
+</body>
+</html>

@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ABRI-LOG</title>
+  <link rel="stylesheet" href="./styles/abri-log.css">
+  <script src="./data/abri-log-data.js"></script>
+</head>
+<body>
+  <aside class="sidebar">
+    <nav class="side-nav">
+      <h3>Tableau de bord</h3>
+      <button class="side-link active" data-view="stockView" type="button"><span>⌂</span>Vue des abris</button>
+      <button class="side-link" id="sideEntryBtn" type="button"><span>⊞</span>Entrees</button>
+      <button class="side-link" id="sideExitBtn" type="button"><span>⇲</span>Sorties / Evacuation</button>
+      <button class="side-link" data-view="stockView" type="button"><span>▣</span>Stock actuel</button>
+      <button class="side-link" data-view="historyView" type="button"><span>⇄</span>Mouvements</button>
+      <button class="side-link" data-view="stockView" type="button"><span>⚠</span>Alertes</button>
+
+      <h3>Referentiels</h3>
+      <button class="side-link" data-view="modelsView" type="button"><span>▦</span>Modeles</button>
+      <button class="side-link disabled" type="button"><span>◈</span>Dechets</button>
+      <button class="side-link disabled" type="button"><span>▤</span>Fournisseurs</button>
+
+      <h3>Parametres</h3>
+      <button class="side-link disabled" type="button"><span>⌂</span>Abris</button>
+      <button class="side-link disabled" type="button"><span>♙</span>Utilisateurs</button>
+      <button class="side-link disabled" type="button"><span>⚙</span>Parametres</button>
+      <button class="side-link" id="sideImportBtn" type="button"><span>⇩</span>Sauvegarde / Import</button>
+    </nav>
+
+    <div class="sidebar-footer">ABRI-LOG <span>v1.0.0</span></div>
+  </aside>
+
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="topbar-brand">
+        <div class="topbar-logo" aria-hidden="true">⬡</div>
+        <strong>ABRI-LOG</strong>
+      </div>
+      <span class="topbar-title">Gestion des stocks dechets</span>
+      <div class="topbar-status">
+        <span>◷ 17/06/2025 10:24</span>
+        <span>↻ Mise a jour auto <b></b></span>
+        <button class="topbar-btn" type="button">Parametres</button>
+      </div>
+    </header>
+
+  <main>
+    <section class="header-strip">
+      <div class="tabs compact-tabs">
+        <button class="tab active" data-view="stockView">Stock temps reel</button>
+        <button class="tab" data-view="historyView">Historique</button>
+        <button class="tab" data-view="modelsView">Referentiel modeles</button>
+      </div>
+      <div class="file-actions">
+        <button id="exportBtn" class="ghost">Exporter</button>
+        <button id="importBtn" class="ghost">Importer</button>
+        <input id="importFile" type="file" accept=".json" hidden>
+      </div>
+    </section>
+
+    <section id="stockView" class="view active">
+      <section class="dashboard-head">
+        <div class="shelter-switch">
+          <button class="shelter-tab active" data-shelter-id="co1">⌂ Abri CO n°1</button>
+          <button class="shelter-tab" data-shelter-id="co2">⌂ Abri CO n°2</button>
+        </div>
+        <div id="kpiGrid" class="kpi-grid"></div>
+      </section>
+
+      <section class="stock-layout">
+        <div class="plan-card">
+          <div class="panel-title">
+            <div>
+              <h2 id="planTitle">Plan de l'abri</h2>
+              <p id="planSubtitle"></p>
+            </div>
+            <div class="plan-tools">
+              <div class="zoom-control"><button type="button">−</button><span>100 %</span><button type="button">+</button></div>
+              <button id="autoPlaceBtn" class="tool-btn" type="button">✧ Placement auto</button>
+              <button class="tool-btn active-tool" type="button">➤ Deplacer</button>
+              <button class="tool-btn" type="button">□ Selection</button>
+            </div>
+          </div>
+          <div id="storagePlan" class="storage-plan"></div>
+          <div class="legend">
+            <span><b class="tag g">G</b> = gerbable</span>
+            <span><b class="tag ng">NG</b> = non gerbable</span>
+            <span><b class="tag stack">x2</b> = pile gerbee</span>
+            <span><b class="tag partial">2/3</b> = pile partielle</span>
+            <span><b class="tag lane"></b> = zone d'acces a maintenir degagee</span>
+            <span><b class="tag select"></b> = deplacer / selectionner</span>
+          </div>
+        </div>
+
+        <aside class="side-panel">
+          <div class="side-actions">
+            <button id="entryBtn">⊕ Nouvelle entree</button>
+            <button id="exitBtn" class="exit-button">↗ Nouvelle sortie</button>
+          </div>
+          <h2 id="stockTitle">Stock actuel</h2>
+          <div id="stockList"></div>
+          <h2 class="sub-panel-title">Derniers mouvements</h2>
+          <div id="recentMovements"></div>
+        </aside>
+      </section>
+    </section>
+
+    <section id="historyView" class="view">
+      <section class="card">
+        <h2>Historique des mouvements</h2>
+        <div class="table-wrapper">
+          <table>
+            <thead>
+              <tr>
+                <th>Date</th>
+                <th>Mouvement</th>
+                <th>Abri</th>
+                <th>Reference</th>
+                <th>Modele</th>
+                <th>Dechet</th>
+                <th>Commentaire</th>
+              </tr>
+            </thead>
+            <tbody id="historyBody"></tbody>
+          </table>
+        </div>
+      </section>
+    </section>
+
+    <section id="modelsView" class="view">
+      <section class="models-workspace">
+        <div class="models-table-card">
+          <div class="models-toolbar">
+            <h2>Referentiel modeles</h2>
+            <button id="newModelBtn">+ Ajouter un modele</button>
+          </div>
+          <div class="models-table-wrapper">
+            <table class="models-table">
+              <thead>
+                <tr>
+                  <th>Modele</th>
+                  <th>Type</th>
+                  <th>Longueur<br>(m)</th>
+                  <th>Largeur<br>(m)</th>
+                  <th>Hauteur<br>(m)</th>
+                  <th>Emprise au sol<br>(m2)</th>
+                  <th>Gerbable</th>
+                  <th>Empilage max</th>
+                  <th>Contraintes</th>
+                </tr>
+              </thead>
+              <tbody id="modelsBody"></tbody>
+            </table>
+          </div>
+          <div class="models-footer">
+            <span id="modelsCount">0 modele(s)</span>
+            <div class="pager"><button>‹</button><strong>1</strong><button>›</button></div>
+          </div>
+          <div class="info-note">Les dimensions et la gerbabilite des modeles sont utilisees pour le placement automatique, le calcul de surface occupee et la disponibilite en temps reel des abris.</div>
+        </div>
+
+        <aside class="model-detail-panel">
+          <div class="detail-grid">
+            <label class="required">Nom du modele<input id="modelName"></label>
+            <label class="required">Type<select id="modelType"></select></label>
+            <label class="required">Longueur (m)<input id="modelLength" type="number" min="0" step="0.001"></label>
+            <label class="required">Largeur (m)<input id="modelWidth" type="number" min="0" step="0.001"></label>
+            <label class="required">Hauteur (m)<input id="modelHeight" type="number" min="0" step="0.001"></label>
+            <label>Emprise au sol<input id="modelFootprint" disabled></label>
+          </div>
+
+          <div class="model-preview-grid">
+            <div>
+              <h3>Vue 3D / Illustration</h3>
+              <div id="modelIllustration" class="model-illustration"></div>
+            </div>
+            <div>
+              <h3>Emprise au sol (vue de dessus)</h3>
+              <div class="footprint-preview">
+                <div id="footprintBox"></div>
+                <span id="footprintWidthLabel"></span>
+                <em id="footprintLengthLabel"></em>
+              </div>
+            </div>
+          </div>
+
+          <div class="detail-grid two">
+            <label>Volume utile (m3)<input id="modelVolume" type="number" min="0" step="0.001"></label>
+            <label>Charge / CMU<input id="modelPayload"></label>
+            <label>Gerbable
+              <div class="segmented">
+                <button id="stackableYesBtn" type="button">Oui</button>
+                <button id="stackableNoBtn" type="button">Non</button>
+              </div>
+            </label>
+            <label>Empilage max<input id="modelMaxStack" type="number" min="2" step="1"></label>
+            <label class="wide">Contraintes / Remarques<textarea id="modelNotes"></textarea></label>
+            <label>Code / Reference interne<input id="modelCode"></label>
+            <label>Actif<input id="modelActive" type="checkbox" class="inline-check" checked></label>
+          </div>
+
+          <div class="detail-actions">
+            <button id="deleteModelBtn" type="button" class="ghost">Supprimer</button>
+            <span></span>
+            <button id="cancelModelBtn" type="button" class="ghost">Annuler</button>
+            <button id="saveModelBtn" type="button">Enregistrer</button>
+          </div>
+        </div>
+      </section>
+    </section>
+  </main>
+  </div>
+
+  <dialog id="entryDialog" class="wide-dialog">
+    <form method="dialog" class="editor">
+      <div class="dialog-header">
+        <h2>Nouvelle entree</h2>
+        <button value="cancel" class="secondary">Fermer</button>
+      </div>
+      <div class="form-grid">
+        <label>Abri destination<select id="entryShelter"></select></label>
+        <label>Dechet<input id="entryWaste"></label>
+        <label>Date d'entree<input id="entryDate" type="date"></label>
+        <label class="wide">Commentaire<input id="entryComment"></label>
+      </div>
+      <div class="entry-lot-header">
+        <div>
+          <strong>Contenu du lot</strong>
+          <small class="field-hint">Ajoutez une ligne pour chaque modele de casier.</small>
+        </div>
+        <button id="addEntryLineBtn" type="button" class="secondary">+ Ajouter un modele</button>
+      </div>
+      <div id="entryLines" class="entry-lines"></div>
+      <div id="entryModelPreview" class="preview-box"></div>
+      <div class="dialog-actions">
+        <span></span>
+        <button value="cancel" class="secondary">Annuler</button>
+        <button id="saveEntryBtn" type="button">Valider l'entree</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="exitDialog" class="wide-dialog">
+    <form method="dialog" class="editor">
+      <div class="dialog-header">
+        <h2>Sortie / evacuation</h2>
+        <button value="cancel" class="secondary">Fermer</button>
+      </div>
+      <div class="exit-grid">
+        <div>
+          <label>Abri<select id="exitShelter"></select></label>
+          <div id="exitList" class="select-list"></div>
+        </div>
+        <div class="form-grid compact">
+          <label>Date de sortie<input id="exitDate" type="date"></label>
+          <label>Motif<select id="exitReason"></select></label>
+          <label class="wide">Commentaire<input id="exitComment"></label>
+          <div id="exitSummary" class="preview-box wide"></div>
+        </div>
+      </div>
+      <div class="dialog-actions">
+        <span></span>
+        <button value="cancel" class="secondary">Annuler</button>
+        <button id="saveExitBtn" type="button">Valider la sortie</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="editEntryDialog">
+    <form method="dialog" class="editor">
+      <div class="dialog-header">
+        <h2>Modifier l'entree</h2>
+        <button value="cancel" class="secondary">Fermer</button>
+      </div>
+      <div id="editEntryModel" class="preview-box"></div>
+      <div class="form-grid compact edit-entry-grid">
+        <label>Reference colis<input id="editEntryReference"></label>
+        <label>Dechet<input id="editEntryWaste"></label>
+        <label>Date d'entree<input id="editEntryDate" type="date"></label>
+        <label>Placement<select id="editEntryPlacement"></select></label>
+        <label class="wide">Commentaire<input id="editEntryComment"></label>
+      </div>
+      <div class="dialog-actions">
+        <button value="cancel" class="secondary">Annuler</button>
+        <button id="saveEditEntryBtn" type="button">Enregistrer les modifications</button>
+      </div>
+    </form>
+  </dialog>
+
+  <div id="planContextMenu" class="context-menu" hidden>
+    <label>Colis concerne<select id="contextPackageSelect"></select></label>
+    <button id="contextEditBtn" type="button">Modifier l'entree / gerbage</button>
+    <button id="contextExitBtn" type="button" class="context-exit">Demander une sortie</button>
+  </div>
+
+  <dialog id="loginDialog">
+    <form method="dialog" class="editor">
+      <div class="dialog-header">
+        <h2>Identification</h2>
+      </div>
+      <p style="margin:0 0 1rem">Saisissez votre matricule pour tracer vos operations.</p>
+      <div class="form-grid compact">
+        <label class="wide">Matricule<input id="loginMatricule" type="text" placeholder="ex : JS278566" autocomplete="off" maxlength="40"></label>
+      </div>
+      <div class="dialog-actions">
+        <span></span>
+        <button id="loginConfirmBtn" type="button">Confirmer</button>
+      </div>
+    </form>
+  </dialog>
+
+  <script src="./scripts/abri-log.js"></script>
+</body>
+</html>

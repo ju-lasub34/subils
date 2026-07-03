@@ -1,0 +1,377 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Générateur de fiche projet jouvence</title>
+    <link rel="stylesheet" href="./styles/fiche-jouvence.css" />
+    <script src="https://cdn.jsdelivr.net/npm/docx@8.5.0/build/index.umd.js" defer></script>
+    <script src="./scripts/fiche-jouvence.js" defer></script>
+  </head>
+  <body>
+    <header class="page-header">
+      <h1>Générateur de fiche projet jouvence</h1>
+      <p>Fiche APM - jouvence des réseaux eau chaude et eau glacée.</p>
+    </header>
+
+    <main class="page-shell">
+      <section class="form-panel">
+        <h2>Données de la fiche</h2>
+
+        <div class="field-grid">
+          <div class="field field-full">
+            <label for="titre">Titre de la fiche</label>
+            <input
+              id="titre"
+              value="JOUVENCE DES RESEAUX EAU CHAUDE (EC) ET EAU GLACEE (EG) DE L'APM"
+            />
+          </div>
+          <div class="field">
+            <label for="budget">Budget global prévisionnel</label>
+            <input id="budget" value="1,8 M€" />
+          </div>
+          <div class="field">
+            <label for="urgence">Niveau d'urgence</label>
+            <input id="urgence" value="Forte" />
+          </div>
+        </div>
+
+        <div class="rubrique">
+          <h3>1. Présentation du projet</h3>
+          <textarea id="presentation">
+Les réseaux d'eau chaude et d'eau glacée de l'APM assurent le chauffage et la climatisation de l'ensemble des locaux de l'installation.
+
+Depuis la création de l'installation, ces réseaux ont peu, voire jamais, fait l'objet d'opérations de jouvence significatives. Or, les fonctions assurées par ces infrastructures devront être maintenues jusqu'à la fin du scénario de démantèlement actuellement envisagé à l'horizon 2058.
+
+Le présent projet vise à assurer la pérennité de ces fonctions par la réalisation d'une réfection globale des réseaux de distribution thermique de l'installation.</textarea
+          >
+        </div>
+
+        <div class="rubrique">
+          <h3>2. État actuel</h3>
+          <textarea id="etatIntro" class="textarea-small">
+Les réseaux d'eau chaude et d'eau glacée présentent aujourd'hui de nombreux signes de vieillissement :</textarea
+          >
+          <label for="etatPuces">Constats principaux - une ligne = une puce</label>
+          <textarea id="etatPuces">
+Corrosion des tuyauteries et équipements associés ;
+Fuites récurrentes ;
+Dysfonctionnements impactant le fonctionnement des installations ;
+Vétusté générale des infrastructures ;
+Présence régulière d'amiante sur les calorifuges et équipements associés.</textarea
+          >
+          <textarea id="etatConclusion" class="textarea-small">
+L'état global des réseaux est considéré comme fortement dégradé.</textarea
+          >
+        </div>
+
+        <div class="rubrique">
+          <h3>3. Pourquoi réaliser ce projet ?</h3>
+          <textarea id="pourquoiIntro">
+Les réseaux EC/EG constituent une infrastructure indispensable au fonctionnement de l'APM.
+
+Leur dégradation progressive augmente les risques :</textarea
+          >
+          <label for="pourquoiPuces">Risques - une ligne = une puce</label>
+          <textarea id="pourquoiPuces">
+De fuite ;
+De panne ;
+D'indisponibilité des fonctions de chauffage ;
+D'indisponibilité des fonctions de climatisation ;
+D'augmentation des coûts de maintenance corrective.</textarea
+          >
+          <textarea id="pourquoiConclusion">
+Compte tenu de leur ancienneté et de la présence d'amiante sur une partie importante du réseau, la poursuite d'une stratégie de maintenance ponctuelle ne permettrait pas de garantir durablement leur disponibilité jusqu'à la fin du scénario de démantèlement.</textarea
+          >
+        </div>
+
+        <div class="rubrique">
+          <h3>4. Conséquences en l'absence de réalisation</h3>
+          <textarea id="conseqIntro" class="textarea-small">
+En cas de défaillance majeure des réseaux actuels :</textarea
+          >
+          <label for="conseqPuces">Conséquences - une ligne = une puce</label>
+          <textarea id="conseqPuces">
+L'ensemble des bâtiments de l'APM perdrait ses capacités de chauffage ;
+L'ensemble des bâtiments de l'APM perdrait ses capacités de climatisation ;
+Les conditions de travail des personnels seraient fortement dégradées ;
+Les activités d'exploitation et de démantèlement seraient pénalisées ;
+Des travaux d'urgence complexes et coûteux devraient être engagés.</textarea
+          >
+          <textarea id="conseqConclusion">
+L'absence de jouvence fait donc peser un risque important sur la continuité des fonctions support nécessaires au fonctionnement de l'installation.</textarea
+          >
+        </div>
+
+        <div class="rubrique">
+          <h3>5. Stratégie retenue</h3>
+          <textarea id="strategieIntro" class="textarea-small">
+La stratégie retenue consiste à :</textarea
+          >
+          <label for="strategiePuces">Actions stratégiques - une ligne = une puce</label>
+          <textarea id="strategiePuces">
+Construire un nouveau réseau d'eau chaude et d'eau glacée en parallèle du réseau existant ;
+Maintenir les installations actuelles en fonctionnement pendant la phase de réalisation ;
+Basculer les installations sur les nouveaux réseaux une fois ceux-ci opérationnels ;
+Déposer intégralement les réseaux existants après mise en service du nouveau réseau.</textarea
+          >
+          <textarea id="strategieConclusion">
+Cette stratégie permet de limiter les impacts sur l'exploitation tout en réduisant les interfaces avec les équipements amiantés.
+
+Le projet constitue également une opportunité de modernisation des installations afin :</textarea
+          >
+          <label for="modernisationPuces">Objectifs de modernisation - une ligne = une puce</label>
+          <textarea id="modernisationPuces">
+D'optimiser l'architecture des réseaux ;
+D'améliorer les performances énergétiques ;
+D'adapter les installations aux besoins actuels ;
+De moderniser les équipements et systèmes de régulation ;
+D'améliorer la maintenabilité des infrastructures.</textarea
+          >
+        </div>
+
+        <div class="rubrique">
+          <h3>6. Résumé des travaux envisagés</h3>
+          <textarea id="travauxIntro" class="textarea-small">
+Le projet comprend notamment :</textarea
+          >
+          <label for="travauxPuces">Travaux - une ligne = une puce</label>
+          <textarea id="travauxPuces">
+La réalisation d'un état des lieux exhaustif des réseaux eau chaude et eau glacée de toute l'APM ;
+L'étude de remplacement des batteries chaudes et froides du bâtiment 211 ;
+Les études de définition des réseaux de remplacement ;
+La réalisation d'une phase DCE ;
+La réalisation d'une phase d'analyse des offres ;
+La phase travaux d'exécution ;
+Les opérations de raccordement et de basculement ;
+La dépose complète des anciens réseaux.</textarea
+          >
+        </div>
+
+        <div class="rubrique">
+          <h3>7. Impact sur le démantèlement</h3>
+          <textarea id="impactDem">
+Le projet participe au maintien des conditions nécessaires à la poursuite des opérations de démantèlement en garantissant les fonctions de chauffage et de climatisation des locaux de l'installation.
+
+Sans réalisation du projet, la perte des fonctions de chauffage et de climatisation pourrait compromettre durablement les conditions nécessaires à la poursuite des activités d'exploitation et de démantèlement.</textarea
+          >
+        </div>
+
+        <div class="rubrique">
+          <h3>8. Analyse multicritères</h3>
+          <div class="score-grid">
+            <label for="nSurete">Sûreté</label
+            ><input id="nSurete" type="number" min="0" max="5" value="5" />
+            <label for="nSecu">Sécurité / Radioprotection</label
+            ><input id="nSecu" type="number" min="0" max="5" value="1" />
+            <label for="nExploit">Exploitation</label
+            ><input id="nExploit" type="number" min="0" max="5" value="5" />
+            <label for="nPerte">Perte de fonction</label
+            ><input id="nPerte" type="number" min="0" max="5" value="5" />
+            <label for="nVetuste">Vétusté / Obsolescence</label
+            ><input id="nVetuste" type="number" min="0" max="5" value="5" />
+            <label for="nImpact">Impact sur le démantèlement</label
+            ><input id="nImpact" type="number" min="0" max="5" value="3" />
+            <label for="nRetard">Risque de retard du démantèlement</label
+            ><input id="nRetard" type="number" min="0" max="5" value="3" />
+            <label for="nRegl">Contraintes réglementaires</label
+            ><input id="nRegl" type="number" min="0" max="5" value="0" />
+            <label for="nPerf">Performance énergétique</label
+            ><input id="nPerf" type="number" min="0" max="5" value="5" />
+          </div>
+          <textarea id="analyseConclusion" class="textarea-small">
+Le projet est considéré comme fortement prioritaire au regard des enjeux de maintien des fonctions essentielles de l'installation.</textarea
+          >
+        </div>
+
+        <div class="rubrique">
+          <h3>9. Budget estimatif</h3>
+          <textarea id="budgetTexte">
+Le budget global prévisionnel est estimé à : 1,8 M€
+
+Ce montant comprend notamment :</textarea
+          >
+          <label for="budgetPuces">Postes inclus - une ligne = une puce</label>
+          <textarea id="budgetPuces">
+L'étude d'état des lieux des réseaux : 60 k€ ;
+L'étude de dimensionnement des batteries chaudes et froides du bâtiment 211 : 50 k€ ;
+Les études de définition ;
+Les travaux de réalisation.</textarea
+          >
+          <label for="methodeEstimation">Méthode d'estimation</label>
+          <textarea id="methodeEstimation">
+L'estimation actuelle repose sur :
+
+- Des montants consolidés pour les études déjà engagées ;
+- Une estimation préliminaire des travaux réalisée à partir du périmètre actuellement identifié.
+
+Cette estimation devra être consolidée à l'issue des études techniques et des diagnostics détaillés.</textarea
+          >
+        </div>
+
+        <div class="rubrique">
+          <h3>10. Niveau d'urgence</h3>
+          <textarea id="urgenceTexte">
+Urgence : Forte
+
+Le lancement du projet doit intervenir dès à présent compte tenu :</textarea
+          >
+          <label for="urgencePuces">Motifs d'urgence - une ligne = une puce</label>
+          <textarea id="urgencePuces">
+De l'état de dégradation déjà observé sur les réseaux ;
+Des délais importants nécessaires aux études ;
+Des contraintes liées à l'amiante ;
+Des contraintes radiologiques associées à certaines zones ;
+Des durées de consultation et de réalisation.</textarea
+          >
+          <textarea id="urgenceConclusion">
+Le calendrier prévisionnel montre qu'environ sept années seront nécessaires entre le lancement des premières études et l'achèvement des travaux.
+
+Tout report du projet réduirait les marges de manœuvre disponibles pour traiter les dégradations constatées avant l'apparition d'une défaillance majeure.</textarea
+          >
+        </div>
+
+        <div class="rubrique">
+          <h3>11. Synthèse</h3>
+          <textarea id="synthese">
+Les réseaux d'eau chaude et d'eau glacée constituent une infrastructure indispensable au fonctionnement de l'APM puisqu'ils assurent le chauffage et la climatisation de l'ensemble des locaux.
+
+Leur état de vétusté avancé, associé à la présence d'amiante et à des phénomènes récurrents de corrosion et de fuite, justifie l'engagement d'une opération de jouvence globale.
+
+Le projet retenu consiste à construire un nouveau réseau en parallèle de l'existant, à basculer les installations sur ce nouveau réseau puis à déposer intégralement les anciennes infrastructures.
+
+Cet investissement estimé à 1,8 M€ vise à garantir la continuité de ces fonctions essentielles jusqu'à la fin du scénario de démantèlement tout en modernisant les infrastructures techniques de l'installation.</textarea
+          >
+        </div>
+      </section>
+
+      <aside class="actions-panel">
+        <h2>Génération</h2>
+        <label for="nomFichier">Nom du fichier Word</label>
+        <input id="nomFichier" value="JOUVENCE DES RESEAUX EAU CHAUDE (EC) ET EAU GLACEE (EG) DE L APM.docx" />
+        <button id="aiAssistantBtn" class="btn" type="button">Assistant IA</button>
+        <button id="generateWordBtn" class="btn" type="button">Générer la fiche Word</button>
+        <button id="exportJsonBtn" class="btn btn-secondary" type="button">
+          Sauvegarder les champs en JSON
+        </button>
+        <button id="importJsonBtn" class="btn btn-secondary" type="button">
+          Recharger un JSON
+        </button>
+        <button id="clearFieldsBtn" class="btn btn-secondary" type="button">
+          Vider les champs
+        </button>
+        <input id="importJSON" class="hidden" type="file" accept="application/json" />
+        <div id="status" class="status" role="status" aria-live="polite"></div>
+        <p class="hint">
+          Le fichier Word est généré localement dans le navigateur. Aucune donnée n'est envoyée sur
+          Internet, hors chargement de la bibliothèque de génération Word.
+        </p>
+        <div class="style-note">
+          Style généré : - A4 portrait - Marges 2 cm - Titre majuscule gras - Rubriques numérotées -
+          Puces Word - Tableau multicritères
+        </div>
+      </aside>
+    </main>
+    <dialog id="aiDialog" class="ai-dialog">
+      <form class="ai-dialog-content" method="dialog">
+        <div class="ai-dialog-header">
+          <div>
+            <h2>Assistant IA</h2>
+            <p>Réponds aux questions principales, puis laisse l'IA rédiger les champs de la fiche.</p>
+          </div>
+          <button id="closeAiDialogBtn" class="icon-button" type="button" aria-label="Fermer">×</button>
+        </div>
+
+        <div class="ai-settings-grid">
+          <div class="field">
+            <label for="aiProvider">Fournisseur IA</label>
+            <select id="aiProvider">
+              <option value="gemini" selected>Gemini</option>
+              <option value="openai">OpenAI</option>
+            </select>
+          </div>
+          <div class="field">
+            <label id="aiApiKeyLabel" for="aiApiKey">Clé API Gemini</label>
+            <input id="aiApiKey" type="password" autocomplete="off" placeholder="AIza..." />
+          </div>
+          <div class="field">
+            <label for="aiModel">Modèle</label>
+            <input id="aiModel" value="gemini-2.5-flash" />
+          </div>
+          <div class="field field-full">
+            <label for="aiEndpoint">Endpoint IA</label>
+            <input id="aiEndpoint" value="http://127.0.0.1:8787/gemini/interactions" />
+          </div>
+          <label class="check-row field-full" for="aiRememberKey">
+            <input id="aiRememberKey" type="checkbox" />
+            Mémoriser la clé sur ce poste
+          </label>
+          <label class="check-row field-full" for="aiOverwrite">
+            <input id="aiOverwrite" type="checkbox" checked />
+            Remplacer les champs déjà remplis
+          </label>
+          <div class="proxy-helper field-full">
+            <div>
+              <strong>Proxy local</strong>
+              <p>Le navigateur ne peut pas lancer le proxy tout seul. Double-cliquer sur <code>lancer_outil.bat</code> démarre le proxy et ouvre l'outil.</p>
+            </div>
+            <button id="checkProxyBtn" class="btn btn-secondary compact-btn" type="button">Vérifier le proxy</button>
+          </div>
+        </div>
+
+        <div class="ai-question-grid">
+          <div class="field field-full">
+            <label for="aiProjectName">Quel est le projet ?</label>
+            <input id="aiProjectName" placeholder="Ex. Jouvence des réseaux EC/EG de l'APM" />
+          </div>
+          <div class="field">
+            <label for="aiScope">Quel périmètre est concerné ?</label>
+            <textarea id="aiScope" class="textarea-small" placeholder="Bâtiments, réseaux, équipements, fonctions concernées..."></textarea>
+          </div>
+          <div class="field">
+            <label for="aiCurrentState">Quel est l'état actuel ?</label>
+            <textarea id="aiCurrentState" class="textarea-small" placeholder="Vieillissement, corrosion, fuites, obsolescence, amiante..."></textarea>
+          </div>
+          <div class="field">
+            <label for="aiGoal">Pourquoi faut-il réaliser le projet ?</label>
+            <textarea id="aiGoal" class="textarea-small" placeholder="Objectifs, fonctions à maintenir, gains attendus..."></textarea>
+          </div>
+          <div class="field">
+            <label for="aiNoGoRisk">Que se passe-t-il si rien n'est fait ?</label>
+            <textarea id="aiNoGoRisk" class="textarea-small" placeholder="Pannes, pertes de fonction, coûts, impacts exploitation..."></textarea>
+          </div>
+          <div class="field">
+            <label for="aiWorks">Quels travaux sont envisagés ?</label>
+            <textarea id="aiWorks" class="textarea-small" placeholder="Études, DCE, travaux, raccordements, dépose..."></textarea>
+          </div>
+          <div class="field">
+            <label for="aiConstraints">Quelles contraintes particulières ?</label>
+            <textarea id="aiConstraints" class="textarea-small" placeholder="Amiante, radiologie, exploitation maintenue, planning, accès..."></textarea>
+          </div>
+          <div class="field">
+            <label for="aiBudget">Quel budget ou ordre de grandeur ?</label>
+            <textarea id="aiBudget" class="textarea-small" placeholder="Montant global, études déjà chiffrées, hypothèses..."></textarea>
+          </div>
+          <div class="field">
+            <label for="aiUrgencyQuestion">Quel niveau d'urgence et pourquoi ?</label>
+            <textarea id="aiUrgencyQuestion" class="textarea-small" placeholder="Urgence, délais d'études, risques, échéances..."></textarea>
+          </div>
+          <div class="field field-full">
+            <label for="aiDismantlingImpact">Quel impact sur le démantèlement ?</label>
+            <textarea id="aiDismantlingImpact" class="textarea-small" placeholder="Conditions nécessaires, risques de retard, interfaces avec les opérations..."></textarea>
+          </div>
+          <div class="field field-full">
+            <label for="aiNotes">Autres informations à prendre en compte</label>
+            <textarea id="aiNotes" class="textarea-small" placeholder="Style attendu, mots à utiliser ou éviter, informations sûres uniquement..."></textarea>
+          </div>
+        </div>
+
+        <div class="ai-dialog-actions">
+          <button id="fillAiFromCurrentBtn" class="btn btn-secondary" type="button">Préremplir depuis la fiche</button>
+          <button id="generateAiBtn" class="btn" type="button">Générer et remplir</button>
+        </div>
+        <div id="aiStatus" class="status" role="status" aria-live="polite"></div>
+      </form>
+    </dialog>
+  </body>
+</html>

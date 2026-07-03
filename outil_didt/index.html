@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Outil DI/DT</title>
+  <link rel="stylesheet" href="./styles/didt.css">
+  <script src="./data/didt-data.js"></script>
+</head>
+<body>
+  <main>
+    <section class="page-header">
+      <div class="app-brand">
+        <img class="app-logo" src="./assets/logo-didt-lutins.png" alt="Logo outil DI/DT">
+        <div>
+          <h1>Travaux DI/DT</h1>
+          <p>Pilotage des demandes de travaux, contractualisation, planning et alertes.</p>
+        </div>
+      </div>
+      <div class="actions">
+        <button id="newDidtBtn">+ Nouvelle DI/DT</button>
+        <button id="importHistoryBtn" class="secondary">Importer historique Excel</button>
+        <button id="exportBtn" class="secondary">Exporter sauvegarde</button>
+        <button id="importBtn" class="secondary">Importer sauvegarde</button>
+        <input id="importFile" type="file" accept=".json" hidden>
+        <input id="importHistoryFile" type="file" accept=".xlsx,.csv,.html,.htm,.xls,text/csv,text/html,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden>
+      </div>
+    </section>
+
+    <section id="dropZone" class="drop-zone">
+      <div>
+        <h2>Déposer un email DI/DT</h2>
+        <p>
+          Glisse un email ou colle le contenu du mail Outlook. L'outil détecte automatiquement
+          le numéro DI/DT, le demandeur, le descriptif, l'équipement, la date souhaitée, l'étape et le lien Processmar.
+        </p>
+        <div id="dropStatus" class="status">Aucun email analysé pour le moment.</div>
+      </div>
+      <div>
+        <label for="mailText">Contenu du mail</label>
+        <textarea id="mailText" placeholder="Colle ici le texte du mail DI/DT reçu..."></textarea>
+        <div class="actions left">
+          <button id="analyzeBtn">Analyser le mail</button>
+          <button id="clearMailBtn" class="secondary">Effacer</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="view-options">
+      <strong>Vues affichées :</strong>
+      <label><input id="viewAlerts" type="checkbox" checked> Alertes</label>
+      <label><input id="viewPreAlerts" type="checkbox" checked> Pré-alertes</label>
+      <label><input id="viewTable" type="checkbox" checked> Tableau</label>
+      <label><input id="viewArchive" type="checkbox"> Archives</label>
+    </section>
+
+    <section class="filters filters-top">
+      <input id="searchInput" type="search" placeholder="Rechercher">
+      <select id="sortByDateFilter"></select>
+      <button id="clearFiltersBtn" type="button" class="secondary">Effacer filtres</button>
+    </section>
+
+    <section id="kpiGrid" class="kpi-grid"></section>
+
+    <section id="alertsView" class="card">
+      <h2>Alertes</h2>
+      <div id="alertsList"></div>
+    </section>
+
+    <section id="preAlertsView" class="card">
+      <h2>Pré-alertes</h2>
+      <div id="preAlertsList"></div>
+    </section>
+
+    <section id="archiveView" class="card" style="display:none;">
+      <h2>Archives</h2>
+      <div id="archiveList"></div>
+    </section>
+
+    <section id="tableView" class="card">
+      <h2>Tableau de suivi</h2>
+      <div class="table-wrapper">
+        <table>
+          <thead>
+            <tr>
+              <th class="designation-col">Désignation</th>
+              <th class="number-col sortable" data-sort="number">N° DI/DT</th>
+              <th class="status-col sortable" data-sort="internalStatus">Statut</th>
+              <th class="stage-col sortable" data-sort="currentStage">Étape</th>
+              <th class="mechanism-col sortable" data-sort="contractMechanism">Mécanisme</th>
+              <th class="company-col sortable" data-sort="company">Société</th>
+              <th class="next-action-col sortable" data-sort="nextAction">Prochaine action</th>
+              <th class="requester-col sortable" data-sort="requester">Demandeur</th>
+              <th class="actor-col sortable" data-sort="actor">Acteur</th>
+              <th class="reminder-col sortable" data-sort="reminderDate">Relance</th>
+              <th class="date-col sortable" data-sort="desiredDate">Date souhaitée</th>
+            </tr>
+            <tr class="table-filter-row">
+              <th class="designation-col"><input id="designationFilter" type="search" placeholder="Rechercher libellé"></th>
+              <th class="number-col"><input id="numberFilter" type="search" placeholder="N° DI/DT"></th>
+              <th class="status-col"><select id="statusFilter"></select></th>
+              <th class="stage-col"><select id="stageFilter"></select></th>
+              <th class="mechanism-col"><select id="contractFilter"></select></th>
+              <th class="company-col"><input id="companyFilter" type="search" placeholder="Société"></th>
+              <th class="next-action-col"><input id="nextActionFilter" type="search" placeholder="Action"></th>
+              <th class="requester-col"><input id="requesterFilter" type="search" placeholder="Demandeur"></th>
+              <th class="actor-col"><select id="actorFilter"></select></th>
+              <th class="reminder-col"></th>
+              <th class="date-col"><input id="desiredDateFilter" type="search" placeholder="Date"></th>
+            </tr>
+          </thead>
+          <tbody id="tableBody"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <dialog id="editorDialog">
+    <form method="dialog" class="editor">
+      <div class="dialog-header">
+        <h2 id="dialogTitle">Fiche DI/DT</h2>
+        <button value="cancel" class="secondary">Fermer</button>
+      </div>
+
+      <fieldset>
+        <legend>Infos issues du mail</legend>
+        <div class="form-grid">
+          <label>N° DI/DT<input id="fieldNumber"></label>
+          <label>Demandeur<input id="fieldRequester" list="contactsList"></label>
+          <label>Équipement<input id="fieldEquipment"></label>
+          <label>Date souhaitée<input id="fieldDesiredDate"></label>
+          <label>Orientation<input id="fieldOrientation"></label>
+          <label>Étape Processmar<input id="fieldProcessStep"></label>
+          <label class="wide">Descriptif<textarea id="fieldDescription"></textarea></label>
+          <label class="wide">Lien Processmar<input id="fieldLink"></label>
+        </div>
+      </fieldset>
+
+      <fieldset class="editor-focus-section">
+        <legend>À piloter maintenant</legend>
+        <div class="form-grid pilotage-essential-grid">
+          <label>Statut<select id="fieldInternalStatus"></select></label>
+          <label>Étape<select id="fieldCurrentStage"></select></label>
+          <label>Acteur<input id="fieldActor" list="contactsList"></label>
+          <label>Priorité<select id="fieldPriority"></select></label>
+          <label class="wide">Prochaine action<input id="fieldNextAction"></label>
+          <label>Échéance interne<input id="fieldInternalDueDate" type="date"></label>
+          <label>Date de relance<input id="fieldReminderDate" type="date"></label>
+          <label class="wide">Point bloquant<input id="fieldBlockedReason"></label>
+        </div>
+      </fieldset>
+
+      <fieldset class="editor-focus-section">
+        <legend>Contractualisation utile</legend>
+        <div class="form-grid contract-essential-grid">
+          <label>Mécanisme<select id="fieldContractMechanism"></select></label>
+          <label>Société retenue<input id="fieldCompanySelected" list="companiesList"></label>
+          <label>Montant engagé (€)<input id="fieldCommittedAmount" type="number"></label>
+          <label>Statut contractualisation<select id="fieldContractStatus"></select></label>
+        </div>
+      </fieldset>
+
+      <details class="editor-advanced">
+        <summary>Voir les informations avancées</summary>
+
+        <fieldset>
+          <legend>Pilotage complémentaire</legend>
+          <div class="form-grid">
+            <label>Type de suivi<select id="fieldTrackingType"></select></label>
+            <label>Archivée<input id="fieldArchived" type="checkbox"></label>
+          </div>
+        </fieldset>
+
+        <fieldset>
+          <legend>Détails contractualisation</legend>
+          <div class="form-grid">
+            <label>Société pressentie<input id="fieldCompanyExpected" list="companiesList"></label>
+            <label>Montant estimé (€)<input id="fieldEstimatedAmount" type="number"></label>
+            <label>Référence commande / OE<input id="fieldContractReference"></label>
+            <label>Référent interne<input id="fieldInternalReferent" list="contactsList"></label>
+            <label>Interlocuteur société<input id="fieldCompanyContact" list="contactsList"></label>
+          </div>
+        </fieldset>
+
+        <fieldset>
+          <legend>Dates jalons</legend>
+          <div class="form-grid milestones-grid">
+            <label>Affectation DIT<input id="fieldMilestoneDit" type="date"></label>
+            <label>Contractualisation<input id="fieldMilestoneContract" type="date"></label>
+            <label>Planification travaux<input id="fieldMilestonePlanning" type="date"></label>
+            <label>Réalisation travaux<input id="fieldMilestoneExecution" type="date"></label>
+            <label>Fin des travaux<input id="fieldMilestoneCompletion" type="date"></label>
+          </div>
+        </fieldset>
+      </details>
+
+      <fieldset>
+        <legend>Historique</legend>
+        <div class="history-actions">
+          <input id="historyNote" placeholder="Ajouter une note">
+          <button id="addHistoryBtn" type="button" class="secondary">Ajouter note</button>
+        </div>
+        <div id="historyList" class="history-list"></div>
+      </fieldset>
+
+      <div class="dialog-actions">
+        <button id="deleteBtn" type="button" class="danger">Supprimer</button>
+        <span></span>
+        <button value="cancel" class="secondary">Annuler</button>
+        <button id="saveBtn" type="button">Enregistrer</button>
+      </div>
+
+      <datalist id="contactsList"></datalist>
+      <datalist id="companiesList"></datalist>
+    </form>
+  </dialog>
+
+  <script src="./scripts/vendor/xlsx.full.min.js"></script>
+  <script src="./scripts/didt.js"></script>
+</body>
+</html>
