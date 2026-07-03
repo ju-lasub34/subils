@@ -631,6 +631,9 @@ function buildReportingEmail() {
     'Répartition par acteur',
     ...formatDistribution(groupByValue(activeItems, (item) => item.actor || 'Acteur non renseigné')),
     '',
+    'Répartition par demandeur',
+    ...formatDistribution(groupByValue(activeItems, (item) => item.requester || 'Demandeur non renseigné')),
+    '',
     'DI/DT en retard',
     ...formatReportingItems(lateItems, 8, true),
     '',
@@ -672,6 +675,7 @@ function buildReportingEmail() {
     companyGroups: groupByValue(activeItems, (item) => getAssignedCompany(item) || 'Société non affectée'),
     stageGroups: groupByValue(activeItems, (item) => item.currentStage || 'Sans etape'),
     actorGroups: groupByValue(activeItems, (item) => item.actor || 'Acteur non renseigne'),
+    requesterGroups: groupByValue(activeItems, (item) => item.requester || 'Demandeur non renseigne'),
   };
 }
 
@@ -703,6 +707,10 @@ function renderReportingVisual(report) {
       <section class="reporting-panel">
         <h3>Repartition par acteur</h3>
         ${reportingBars(report.actorGroups, report.count)}
+      </section>
+      <section class="reporting-panel">
+        <h3>Repartition par demandeur</h3>
+        ${reportingBars(report.requesterGroups, report.count)}
       </section>
       <section class="reporting-panel">
         <h3>DI/DT par societe</h3>
@@ -852,7 +860,11 @@ function buildReportingDashboardHtml(report) {
 
     <section class="grid three">
       ${dashboardPanel('Répartition par acteur', dashboardBars(report.actorGroups, report.count, 'actor'))}
+      ${dashboardPanel('Répartition par demandeur', dashboardBars(report.requesterGroups, report.count, 'requester'))}
       ${dashboardPanel('DI/DT par société', dashboardBars(report.companyGroups, report.count, 'company'))}
+    </section>
+
+    <section class="grid three">
       ${dashboardPanel('Sociétés à affecter', dashboardList(report.companyUnassignedItems, 'danger', true))}
     </section>
     <section class="grid three contractual-grid">
